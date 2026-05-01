@@ -1,0 +1,94 @@
+
+;WITH cte AS (
+    SELECT
+        Customer_ID,
+        Customer_Name,
+        Segment,
+        City,
+        State,
+        Region,
+        CAST(Postal_Code AS VARCHAR(20)) AS postal_code,
+        ROW_NUMBER() OVER (
+            PARTITION BY Customer_ID 
+            ORDER BY Row_ID
+        ) AS rn
+    FROM superstore
+)
+INSERT INTO customers (
+    customer_id,
+    customer_name,
+    segment,
+    city,
+    state,
+    region,
+    postal_code
+)
+SELECT
+    Customer_ID,
+    Customer_Name,
+    Segment,
+    City,
+    State,
+    Region,
+    postal_code
+FROM cte
+WHERE rn = 1;
+
+---------------------------------------
+---------------------------------------
+
+;WITH cte AS (
+    SELECT
+        Product_ID,
+        Product_Name,
+        Category,
+        Sub_Category,
+        ROW_NUMBER() OVER (
+            PARTITION BY Product_ID 
+            ORDER BY Row_ID
+        ) AS rn
+    FROM superstore
+)
+INSERT INTO products (
+    product_id,
+    product_name,
+    category,
+    sub_category
+)
+SELECT
+    Product_ID,
+    Product_Name,
+    Category,
+    Sub_Category
+FROM cte
+WHERE rn = 1;
+
+
+-------------------------------
+-------------------------------
+INSERT INTO orders (
+    row_id,
+    order_id,
+    order_date,
+    ship_date,
+    ship_mode,
+    customer_id,
+    product_id,
+    sales,
+    quantity,
+    discount,
+    profit
+)
+SELECT
+    Row_ID,
+    Order_ID,
+    Order_Date,
+    Ship_Date,
+    Ship_Mode,
+    Customer_ID,
+    Product_ID,
+    Sales,
+    Quantity,
+    Discount,
+    Profit
+FROM superstore;

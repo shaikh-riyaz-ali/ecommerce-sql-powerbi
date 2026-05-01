@@ -1,0 +1,92 @@
+-- CUSTOMERS TABLE
+--Replace NULL postal_code
+UPDATE customers
+SET postal_code = 'UNKNOWN'
+WHERE postal_code IS NULL
+   OR LTRIM(RTRIM(postal_code)) = '';
+
+--Standardize text (UPPER + TRIM)
+UPDATE customers
+SET 
+    region = UPPER(LTRIM(RTRIM(region))),
+    segment = UPPER(LTRIM(RTRIM(segment)));
+
+--Remove duplicate customers (safety check)
+
+;WITH cte AS (
+    SELECT *,
+           ROW_NUMBER() OVER (
+               PARTITION BY customer_id 
+               ORDER BY customer_name
+           ) AS rn
+    FROM customers
+)
+DELETE FROM cte WHERE rn > 1;
+
+--PRODUCTS TABLE
+--Replace NULL category
+UPDATE products
+SET category = 'UNCATEGORIZED'
+WHERE category IS NULL
+   OR LTRIM(RTRIM(category)) = '';
+
+--Clean text columns
+UPDATE products
+SET 
+    category = UPPER(LTRIM(RTRIM(category))),
+    sub_category = UPPER(LTRIM(RTRIM(sub_category)));
+
+--Remove duplicates (safety)
+;WITH cte AS (
+    SELECT *,
+           ROW_NUMBER() OVER (
+               PARTITION BY product_id 
+               ORDER BY product_name
+           ) AS rn
+    FROM products
+)
+DELETE FROM cte WHERE rn > 1;
+
+--ORDERS TABLE
+--Remove duplicates
+;WITH cte AS (
+    SELECT *,
+           ROW_NUMBER() OVER (
+               PARTITION BY order_id, product_id 
+               ORDER BY row_id
+           ) AS rn
+    FROM orders
+)
+DELETE FROM cte WHERE rn > 1;
+
+--Fix discount values
+UPDATE orders
+SET discount = 0
+WHERE discount IS NULL OR discount < 0;
+
+--Validate dates (check errors)
+SELECT *
+FROM orders
+WHERE order_date > ship_date;
+
+UPDATE orders
+SET ship_date = order_date
+WHERE ship_date < order_date;
+
+--Handle NULL numeric values
+UPDATE orders
+SET 
+    sales = ISNULL(sales, 0),
+    quantity = ISNULL(quantity, 0),
+    profit = ISNULL(profit, 0);
+
+--FINAL DATA VALIDATION
+-- Check nulls
+SELECT * FROM customers WHERE customer_id IS NULL;
+SELECT * FROM products WHERE product_id IS NULL;
+SELECT * FROM orders WHERE order_id IS NULL;
+
+-- Check counts
+SELECT COUNT(*) FROM customers;
+SELECT COUNT(*) FROM products;
+SELECT COUNT(*) FROM orders;
