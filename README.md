@@ -203,5 +203,5 @@ ecommerce-sql-powerbi/
 
 ## 🚀 Author
 
-Your Name
+Shaikh riyaz ali
 Aspiring Data Analyst
